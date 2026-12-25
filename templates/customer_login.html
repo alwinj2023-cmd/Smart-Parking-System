@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Customer Login | Smart Parking System</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+    <main class="auth-card">
+        <div class="auth-icon" aria-hidden="true">🚗</div>
+
+        <h1>Customer Sign In</h1>
+        <p class="auth-subtitle">
+            Sign in with your Google account to view live read-only parking
+            availability and use the parking assistant.
+        </p>
+
+        {% if google_configured %}
+            <a href="{{ url_for('customer_google_login') }}"
+               class="google-signin-btn">
+                <span class="google-badge" aria-hidden="true">G</span>
+                Continue with Google
+            </a>
+        {% else %}
+            <div class="oauth-status-box" role="status">
+                <strong>Google OAuth Not Configured Yet</strong>
+                <p>
+                    Customer login requires genuine Google OAuth credentials
+                    (<code>GOOGLE_CLIENT_ID</code> and
+                    <code>GOOGLE_CLIENT_SECRET</code>){% if not oauth_library_installed %}
+                    and the <code>Authlib</code> package{% endif %} configured
+                    during deployment.
+                </p>
+            </div>
+
+            <button type="button"
+                    class="google-signin-btn google-signin-disabled"
+                    disabled
+                    aria-disabled="true">
+                <span class="google-badge" aria-hidden="true">G</span>
+                Continue with Google (Pending Configuration)
+            </button>
+        {% endif %}
+
+        {% if error %}
+            <p class="auth-error-message" role="alert">
+                {{ error }}
+            </p>
+        {% endif %}
+
+        <a class="auth-back-link" href="{{ url_for('home') }}">
+            ← Back to role selection
+        </a>
+
+        <p class="auth-security-note">
+            Read-only customer access · Google OAuth 2.0
+        </p>
+    </main>
+</body>
+</html>

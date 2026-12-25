@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Smart Parking System | Sign In</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+    <main class="role-container">
+        <header class="role-header">
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                SMART PARKING PORTAL
+            </div>
+
+            <h1>Smart Parking System</h1>
+            <p class="role-subtitle">
+                Select your role to sign in and access parking services.
+            </p>
+        </header>
+
+        <section class="role-grid" aria-label="Login options">
+            <article class="role-card role-card-customer">
+                <div class="role-card-top">
+                    <div class="role-icon customer-role-icon" aria-hidden="true">🚗</div>
+                    <span class="role-badge role-badge-customer">Visitor Access</span>
+                </div>
+                <h2>Customer Portal</h2>
+                <p>
+                    Sign in with your Google account to view live parking
+                    availability, open slot numbers, visitor details, and the
+                    FAQ assistant.
+                </p>
+
+                <ul class="role-features">
+                    <li>Real-time read-only slot availability</li>
+                    <li>Open slot highlights &amp; visitor guide</li>
+                    <li>Interactive FAQ parking assistant</li>
+                </ul>
+
+                <a href="{{ url_for('customer_login') }}"
+                   class="role-btn role-btn-customer">
+                    Customer Login →
+                </a>
+            </article>
+
+            <article class="role-card role-card-staff">
+                <div class="role-card-top">
+                    <div class="role-icon staff-role-icon" aria-hidden="true">🔐</div>
+                    <span class="role-badge role-badge-staff">Staff Operations</span>
+                </div>
+                <h2>Staff Portal</h2>
+                <p>
+                    Sign in with authorized staff credentials to manage slot
+                    status, inspect parking event history, and view analytics.
+                </p>
+
+                <ul class="role-features">
+                    <li>Update parking slot entry &amp; exit states</li>
+                    <li>Session insights &amp; parking history logs</li>
+                    <li>Daily &amp; peak-hour activity analytics</li>
+                </ul>
+
+                <a href="{{ url_for('staff_login') }}"
+                   class="role-btn role-btn-staff">
+                    Staff Login →
+                </a>
+            </article>
+        </section>
+
+        <footer class="role-footer">
+            Protected Access · Smart Parking System
+        </footer>
+    </main>
+</body>
+</html>

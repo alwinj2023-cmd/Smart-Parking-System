@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Smart Parking | Check Availability</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .customer-panel {
+            max-width: 900px;
+            margin: 32px auto;
+            padding: 24px;
+        }
+
+        .customer-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 14px;
+            margin-top: 24px;
+        }
+
+        .customer-slot {
+            padding: 18px 10px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #d1d5db;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .customer-slot.occupied {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .customer-slot strong {
+            display: block;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .availability-total {
+            font-size: 2rem;
+            margin: 12px 0;
+        }
+
+        /* FAQ Chatbot */
+        .faq-chat-button {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 50%;
+            background: #2563eb;
+            color: white;
+            font-size: 25px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .faq-chat-window {
+            display: none;
+            position: fixed;
+            right: 25px;
+            bottom: 100px;
+            width: min(350px, calc(100vw - 30px));
+            height: 440px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 15px;
+            overflow: hidden;
+            z-index: 1000;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            color: white;
+        }
+
+        .faq-chat-window.open {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .faq-chat-header {
+            padding: 15px;
+            background: #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-chat-header h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .faq-chat-close {
+            background: transparent;
+            color: white;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .faq-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .faq-message {
+            max-width: 85%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .faq-bot-message {
+            align-self: flex-start;
+            background: #1e293b;
+        }
+
+        .faq-user-message {
+            align-self: flex-end;
+            background: #2563eb;
+        }
+
+        .faq-quick-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            padding: 0 12px 12px;
+        }
+
+        .faq-quick-questions button {
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: white;
+            padding: 7px 9px;
+            border-radius: 15px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .faq-quick-questions button:hover {
+            background: #334155;
+        }
+
+        .faq-chat-form {
+            display: flex;
+            gap: 7px;
+            padding: 12px;
+            border-top: 1px solid #334155;
+        }
+
+        .faq-chat-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: white;
+        }
+
+        .faq-chat-form button {
+            padding: 9px 13px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+
+    <script src="{{ url_for('static', filename='customer.js') }}"
+            defer></script>
+</head>
+
+<body>
+    <header class="main-header">
+        <div class="brand">
+            <h1>Smart Parking System</h1>
+            <p>Customer availability</p>
+        </div>
+
+        <div class="live-badge">
+            <span class="live-dot"></span>
+            LIVE AVAILABILITY
+        </div>
+    </header>
+
+    <main class="customer-panel">
+        <section class="stat-card">
+            <h2>Find an Available Parking Slot</h2>
+            <p>Check the current status before arriving.</p>
+
+            <p>Total parking spaces: <strong id="total-slots">10</strong></p>
+            <p>Available spaces</p>
+            <h3 class="availability-total" id="available-slots">Loading...</h3>
+            <p id="last-updated">Checking current availability...</p>
+        </section>
+
+        <section style="margin-top: 28px;">
+            <h2>Parking Slots</h2>
+            <p>Green indicates available; red indicates occupied.</p>
+
+            <div id="customer-slots" class="customer-slots">
+                Loading parking information...
+            </div>
+
+            <p id="customer-error" role="status"></p>
+        </section>
+    </main>
+
+    <!-- FAQ Chatbot Button -->
+    <button
+        type="button"
+        class="faq-chat-button"
+        id="faq-chat-toggle"
+        aria-label="Open parking assistant"
+        aria-expanded="false">
+        💬
+    </button>
+
+    <!-- FAQ Chatbot Window -->
+    <section
+        class="faq-chat-window"
+        id="faq-chat-window"
+        aria-label="Smart Parking FAQ Assistant"
+        aria-hidden="true">
+
+        <header class="faq-chat-header">
+            <div>
+                <h3>Smart Parking Assistant</h3>
+                <small>FAQ Support</small>
+            </div>
+
+            <button
+                type="button"
+                class="faq-chat-close"
+                id="faq-chat-close"
+                aria-label="Close chatbot">
+                ×
+            </button>
+        </header>
+
+        <div
+            class="faq-chat-messages"
+            id="faq-chat-messages"
+            aria-live="polite">
+            <div class="faq-message faq-bot-message">
+                Hello! Welcome to Smart Parking. How can I help you today?
+            </div>
+        </div>
+
+        <div class="faq-quick-questions">
+            <button type="button" data-question="How do I find an available slot?">
+                Find a slot
+            </button>
+
+            <button type="button" data-question="How many slots are available?">
+                Available slots
+            </button>
+
+            <button type="button" data-question="Can I reserve a slot?">
+                Reservation
+            </button>
+        </div>
+
+        <form class="faq-chat-form" id="faq-chat-form">
+            <input
+                type="text"
+                id="faq-chat-input"
+                placeholder="Ask a parking question..."
+                autocomplete="off"
+                aria-label="Type your question"
+                required>
+
+            <button type="submit">Send</button>
+        </form>
+    </section>
+
+    <footer>Smart Parking System | Customer View</footer>
+</body>
+</html>

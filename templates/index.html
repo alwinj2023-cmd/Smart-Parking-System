@@ -1,0 +1,477 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+
+    <title>Smart Parking System | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="{{ url_for('static', filename='script.js') }}"
+            defer></script>
+
+    {% if not is_staff %}
+    <script src="{{ url_for('static', filename='customer.js') }}"
+            defer></script>
+    {% endif %}
+
+    {% if is_staff %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"
+            defer></script>
+
+    <script src="{{ url_for('static', filename='analytics.js') }}"
+            defer></script>
+    {% endif %}
+</head>
+
+<body data-staff="{{ 'true' if is_staff else 'false' }}">
+
+    <!-- HEADER -->
+    <header class="main-header">
+        <div class="brand">
+            <h1>Smart Parking System</h1>
+            <p>
+                {{ 'Staff Management Portal' if is_staff else 'Parking Availability Dashboard' }}
+            </p>
+        </div>
+
+        <nav class="main-nav" aria-label="Dashboard navigation">
+            {% if is_staff %}
+                <a href="{{ url_for('staff_dashboard') }}"
+                   class="nav-link active"
+                   aria-current="page">Dashboard</a>
+
+                <a href="{{ url_for('history') }}"
+                   class="nav-link">
+                    Parking History
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="staff-header-actions">
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                LIVE SIMULATION
+            </div>
+
+            {% if is_staff %}
+                <form action="{{ url_for('staff_logout') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+            {% else %}
+                {% if customer_name or customer_email %}
+                    <span class="customer-user-pill"
+                          title="{{ customer_email or customer_name }}">
+                        {{ customer_name or customer_email }}
+                    </span>
+                {% endif %}
+
+                <form action="{{ url_for('customer_logout') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+
+    <main>
+
+        <!-- PARKING OVERVIEW -->
+        <section aria-labelledby="overview-heading">
+            <div class="section-heading">
+                <h2 id="overview-heading">Parking Overview</h2>
+                <span id="current-time">Loading time...</span>
+            </div>
+
+            <div class="stats" aria-label="Parking statistics">
+                <article class="stat-card">
+                    <p>Total Parking Slots</p>
+                    <h3 id="total-count">10</h3>
+                </article>
+
+                <article class="stat-card">
+                    <p>Available Slots</p>
+                    <h3 id="available-count" class="available-number">0</h3>
+                </article>
+
+                <article class="stat-card">
+                    <p>Occupied Slots</p>
+                    <h3 id="occupied-count" class="occupied-number">0</h3>
+                </article>
+            </div>
+        </section>
+
+        <!-- PARKING AREA -->
+        <section class="parking-layout" aria-labelledby="parking-heading">
+            <div class="section-heading">
+                <div class="heading-title-row">
+                    <h2 id="parking-heading">Parking Area A</h2>
+                    {% if not is_staff %}
+                        <span class="readonly-pill">Read-Only View</span>
+                    {% endif %}
+                </div>
+
+                <div class="heading-meta">
+                    <span id="occupancy">Loading occupancy...</span>
+                    <span id="last-updated" class="last-updated-text" aria-live="polite">
+                        Syncing...
+                    </span>
+                </div>
+            </div>
+
+            <div class="legend">
+                <span><i class="dot green-dot"></i> Available</span>
+                <span><i class="dot red-dot"></i> Occupied</span>
+            </div>
+
+            <div id="parking-grid" class="parking-grid">
+                Loading parking slots...
+            </div>
+
+            {% if not is_staff %}
+            <div class="customer-slots-strip" aria-live="polite">
+                <span class="customer-slots-label">Open Slots Now:</span>
+                <div id="available-slots-list" class="slot-pills">
+                    <span class="slot-pill-empty">Checking availability...</span>
+                </div>
+            </div>
+            {% endif %}
+
+            <p class="hint">
+                {% if is_staff %}
+                    Click a slot to simulate a vehicle entering or leaving.
+                    Status changes and event history are saved in SQLite.
+                {% else %}
+                    View current parking availability here.
+                    Slot statuses are updated by parking staff and refresh automatically every 5 seconds.
+                {% endif %}
+            </p>
+        </section>
+
+        <!-- LIVE PARKING ANALYTICS -->
+        <section class="analytics-section"
+                 aria-labelledby="live-analytics-heading">
+
+            <div class="section-heading">
+                <div>
+                    <h2 id="live-analytics-heading">Live Parking Analytics</h2>
+                    <p>Real-time overview of parking space usage.</p>
+                </div>
+
+                <span class="analytics-status">
+                    <span class="live-dot"></span>
+                    Live data
+                </span>
+            </div>
+
+            <div class="analytics-cards">
+                <article class="stat-card analytics-card">
+                    <p>Occupancy Rate</p>
+                    <h3 id="occupancy-rate">0%</h3>
+
+                    <div class="analytics-track"
+                         role="progressbar"
+                         aria-label="Parking occupancy rate"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="0"
+                         id="occupancy-progress">
+                        <div id="occupancy-bar" class="analytics-fill"></div>
+                    </div>
+
+                    <small id="occupied-summary">0 of 10 slots occupied</small>
+                </article>
+
+                <article class="stat-card analytics-card">
+                    <p>Availability Rate</p>
+                    <h3 id="availability-rate">100%</h3>
+
+                    <div class="analytics-track"
+                         role="progressbar"
+                         aria-label="Parking availability rate"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="100"
+                         id="availability-progress">
+                        <div id="availability-bar"
+                             class="analytics-fill availability-fill"></div>
+                    </div>
+
+                    <small id="available-summary">10 of 10 slots available</small>
+                </article>
+            </div>
+        </section>
+
+        {% if not is_staff %}
+
+        <!-- CUSTOMER VISITOR GUIDE -->
+        <section class="analytics-section" aria-labelledby="visitor-guide-heading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="visitor-guide-heading">Visitor Information</h2>
+                    <p>Quick parking guidance for arriving drivers.</p>
+                </div>
+            </div>
+
+            <div class="customer-info-grid">
+                <article class="stat-card info-card">
+                    <p>Parking Zone</p>
+                    <h3>Area A · 10 Slots</h3>
+                    <small>Slots 01 to 10 monitored live; green cards indicate open spaces.</small>
+                </article>
+
+                <article class="stat-card info-card">
+                    <p>Live Synchronization</p>
+                    <h3>Every 5 Seconds</h3>
+                    <small>Read-only availability automatically refreshes without reloading.</small>
+                </article>
+
+                <article class="stat-card info-card">
+                    <p>Entry &amp; Reservations</p>
+                    <h3>First-Come, First-Served</h3>
+                    <small>Online reservations are not active; check open slots before arrival.</small>
+                </article>
+
+                <article class="stat-card info-card">
+                    <p>Need Help?</p>
+                    <h3>FAQ Assistant</h3>
+                    <small>Click the chat button in the bottom-right to ask about any slot.</small>
+                </article>
+            </div>
+        </section>
+
+        {% endif %}
+
+        {% if is_staff %}
+
+        <!-- PARKING SESSION INSIGHTS -->
+        <section class="analytics-section"
+                 aria-labelledby="session-heading">
+
+            <div class="section-heading">
+                <div>
+                    <h2 id="session-heading">Parking Session Insights</h2>
+                    <p>Session history and parking duration statistics.</p>
+                </div>
+
+                <span id="session-analytics-status">Loading data...</span>
+            </div>
+
+            <div class="analytics-cards">
+                <article class="stat-card analytics-card">
+                    <p>Total Parking Sessions</p>
+                    <h3 id="total-sessions">0</h3>
+                    <small>All recorded sessions</small>
+                </article>
+
+                <article class="stat-card analytics-card">
+                    <p>Completed Sessions</p>
+                    <h3 id="completed-sessions">0</h3>
+                    <small>Vehicles that have exited</small>
+                </article>
+
+                <article class="stat-card analytics-card">
+                    <p>Active Sessions</p>
+                    <h3 id="active-sessions">0</h3>
+                    <small>Vehicles currently parked</small>
+                </article>
+
+                <article class="stat-card analytics-card">
+                    <p>Average Parking Duration</p>
+                    <h3 id="average-duration">0 min</h3>
+                    <small>Average completed-session duration</small>
+                </article>
+
+                <article class="stat-card analytics-card">
+                    <p>Longest Parking Duration</p>
+                    <h3 id="longest-duration">0 min</h3>
+                    <small>Longest completed session</small>
+                </article>
+            </div>
+        </section>
+
+        <!-- HISTORICAL PARKING ANALYTICS -->
+        <section class="analytics-section"
+                 aria-labelledby="historical-heading">
+
+            <div class="section-heading">
+                <div>
+                    <h2 id="historical-heading">Parking Activity Trends</h2>
+                    <p>Explore daily vehicle movements and busy parking hours.</p>
+                </div>
+
+                <span id="chart-status" aria-live="polite">
+                    Loading charts...
+                </span>
+            </div>
+
+            <div class="analytics-cards chart-grid">
+                <article class="stat-card analytics-card chart-card">
+                    <div class="chart-heading">
+                        <h3>Daily Entries vs Exits</h3>
+                        <p>Parking activity over the last 7 days</p>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="daily-chart"
+                                role="img"
+                                aria-label="Daily parking entries and exits">
+                        </canvas>
+                    </div>
+                </article>
+
+                <article class="stat-card analytics-card chart-card">
+                    <div class="chart-heading">
+                        <h3>Peak Parking Hours</h3>
+                        <p>Recorded vehicle entries by hour</p>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="peak-chart"
+                                role="img"
+                                aria-label="Peak parking hours">
+                        </canvas>
+                    </div>
+                </article>
+            </div>
+
+            <p class="hint">
+                Charts use recorded parking events. Historical trends may
+                be limited when only a small number of events are available.
+            </p>
+        </section>
+
+        <!-- STAFF PARKING MANAGEMENT -->
+        <section class="feature-menu" aria-labelledby="management-heading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="management-heading">Parking Management</h2>
+                    <p>Manage parking operations and review recorded activity.</p>
+                </div>
+            </div>
+
+            <div class="feature-grid">
+                <a href="{{ url_for('history') }}" class="feature-card">
+                    <div class="feature-icon" aria-hidden="true">📋</div>
+
+                    <div class="feature-content">
+                        <h3>Parking History</h3>
+                        <p>
+                            View recorded vehicle entries, exits,
+                            timestamps, and parking events.
+                        </p>
+
+                        <span class="feature-arrow">View History →</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        {% endif %}
+
+    </main>
+
+    <!-- CUSTOMER CHATBOT -->
+    {% if not is_staff %}
+
+    <button type="button"
+            class="faq-chat-button"
+            id="faq-chat-toggle"
+            aria-label="Open parking assistant"
+            aria-expanded="false">
+        💬
+    </button>
+
+    <section class="faq-chat-window"
+             id="faq-chat-window"
+             aria-label="Smart Parking FAQ Assistant"
+             aria-hidden="true">
+
+        <header class="faq-chat-header">
+            <div>
+                <h3>Smart Parking Assistant</h3>
+                <small>FAQ Support</small>
+            </div>
+
+            <button type="button"
+                    class="faq-chat-close"
+                    id="faq-chat-close"
+                    aria-label="Close chatbot">
+                ×
+            </button>
+        </header>
+
+        <div class="faq-chat-messages"
+             id="faq-chat-messages"
+             aria-live="polite">
+
+            <div class="faq-message faq-bot-message">
+                Hello! Welcome to Smart Parking.
+                How can I help you today?
+            </div>
+
+        </div>
+
+        <div class="faq-quick-questions">
+            <button type="button"
+                    data-question="Which slots are currently available?">
+                Free slots
+            </button>
+
+            <button type="button"
+                    data-question="How do I find an available slot?">
+                Find a slot
+            </button>
+
+            <button type="button"
+                    data-question="How many slots are occupied?">
+                Occupied slots
+            </button>
+
+            <button type="button"
+                    data-question="Can I reserve a slot?">
+                Reservation
+            </button>
+
+            <button type="button"
+                    data-question="How often does availability update?">
+                Live updates
+            </button>
+        </div>
+
+        <form class="faq-chat-form" id="faq-chat-form">
+            <input type="text"
+                   id="faq-chat-input"
+                   placeholder="Ask a parking question..."
+                   autocomplete="off"
+                   aria-label="Type your question"
+                   required>
+
+            <button type="submit">Send</button>
+        </form>
+
+    </section>
+
+    {% endif %}
+
+    <!-- FOOTER -->
+    <footer>
+        Smart Parking System
+        {% if is_staff %}
+            | Staff Management Portal
+        {% else %}
+            | Customer View
+        {% endif %}
+    </footer>
+
+</body>
+</html>

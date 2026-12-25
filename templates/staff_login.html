@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Staff Login | Smart Parking</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background:
+                radial-gradient(ellipse at top, #172b49 0%, #0b1220 55%);
+            color: #f8fafc;
+            font-family: Arial, sans-serif;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 410px;
+            padding: 34px;
+            border: 1px solid #334155;
+            border-radius: 20px;
+            background: rgba(17, 28, 46, 0.96);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-icon {
+            display: grid;
+            place-items: center;
+            width: 54px;
+            height: 54px;
+            margin-bottom: 22px;
+            border-radius: 16px;
+            background: #1d3b65;
+            font-size: 26px;
+        }
+
+        .login-card h1 {
+            margin: 0 0 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            margin: 0 0 28px;
+            color: #a8bad1;
+            line-height: 1.6;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .password-wrap {
+            display: flex;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            background: #0b1220;
+            overflow: hidden;
+        }
+
+        .password-wrap:focus-within {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+        }
+
+        .password-wrap input {
+            width: 100%;
+            min-width: 0;
+            padding: 14px;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #f8fafc;
+            font-size: 15px;
+        }
+
+        .toggle-password {
+            padding: 0 13px;
+            border: 0;
+            background: transparent;
+            color: #93c5fd;
+            cursor: pointer;
+        }
+
+        .submit-button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            border: 0;
+            border-radius: 10px;
+            background: #3b82f6;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .submit-button:hover {
+            background: #2563eb;
+        }
+
+        .submit-button:active {
+            transform: scale(0.99);
+        }
+
+        .error-message {
+            margin: 18px 0 0;
+            padding: 11px;
+            border: 1px solid #7f1d1d;
+            border-radius: 8px;
+            background: #450a0a;
+            color: #fecaca;
+            font-size: 14px;
+        }
+
+        .customer-link {
+            display: block;
+            margin-top: 24px;
+            color: #93c5fd;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .customer-link:hover {
+            text-decoration: underline;
+        }
+
+        .security-note {
+            margin-top: 26px;
+            color: #8293aa;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 450px) {
+            .login-card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="login-card">
+        <div class="login-icon" aria-hidden="true">🔐</div>
+
+        <h1>Welcome Back</h1>
+        <p class="subtitle">
+            Sign in to manage parking operations and view analytics.
+        </p>
+
+        <form method="post" action="{{ url_for('staff_login') }}"
+              id="login-form">
+            <label class="field-label" for="password">
+                Staff password
+            </label>
+
+            <div class="password-wrap">
+                <input id="password" name="password"
+                       type="password" required
+                       autocomplete="current-password"
+                       placeholder="Enter your password">
+
+                <button class="toggle-password" type="button"
+                        id="toggle-password"
+                        aria-label="Show password"
+                        aria-pressed="false">
+                    Show
+                </button>
+            </div>
+
+            <button class="submit-button" type="submit"
+                    id="submit-button">
+                Sign In →
+            </button>
+
+            {% if error %}
+                <p class="error-message" role="alert">
+                    {{ error }}
+                </p>
+            {% endif %}
+        </form>
+
+        <a class="customer-link" href="{{ url_for('home') }}">
+            ← Back to role selection
+        </a>
+
+        <p class="security-note">
+            Authorized staff only · Smart Parking System
+        </p>
+    </main>
+
+    <script>
+        const passwordInput = document.getElementById("password");
+        const toggleButton = document.getElementById("toggle-password");
+        const loginForm = document.getElementById("login-form");
+        const submitButton = document.getElementById("submit-button");
+
+        toggleButton.addEventListener("click", () => {
+            const showing = passwordInput.type === "text";
+
+            passwordInput.type = showing ? "password" : "text";
+            toggleButton.textContent = showing ? "Show" : "Hide";
+            toggleButton.setAttribute("aria-pressed", String(!showing));
+            toggleButton.setAttribute(
+                "aria-label",
+                showing ? "Show password" : "Hide password"
+            );
+        });
+
+        loginForm.addEventListener("submit", () => {
+            submitButton.disabled = true;
+            submitButton.textContent = "Signing in...";
+        });
+    </script>
+</body>
+</html>

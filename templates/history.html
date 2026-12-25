@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking History | Smart Parking System</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="{{ url_for('static', filename='history.js') }}"
+            defer></script>
+</head>
+
+<body>
+    <header class="main-header">
+        <div class="brand">
+            <h1>Smart Parking System</h1>
+            <p>Parking activity and records</p>
+        </div>
+
+        <nav class="main-nav" aria-label="Dashboard navigation">
+            <a href="{{ url_for('staff_dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ url_for('history') }}" class="nav-link active" aria-current="page">Parking History</a>
+        </nav>
+
+        <div class="staff-header-actions">
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                LIVE SIMULATION
+            </div>
+
+            <form action="{{ url_for('staff_logout') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <main>
+        <div class="section-heading history-page-heading">
+            <div>
+                <h2>Parking History</h2>
+                <p>Monitor vehicle entries, exits, and parking availability.</p>
+            </div>
+
+            <button type="button" id="refresh-history">
+                Refresh History ↻
+            </button>
+        </div>
+
+        <section class="stats history-stats">
+            <article class="stat-card">
+                <p>Total Recorded Events</p>
+                <h3 id="event-count">0</h3>
+            </article>
+
+            <article class="stat-card">
+                <p>Vehicle Entries</p>
+                <h3 id="entry-count" class="available-number">0</h3>
+            </article>
+
+            <article class="stat-card">
+                <p>Vehicle Exits</p>
+                <h3 id="exit-count" class="occupied-number">0</h3>
+            </article>
+        </section>
+
+        <section class="parking-layout">
+            <div class="section-heading">
+                <div>
+                    <h2>Parking Activity</h2>
+                    <p>Review recorded parking events and their current slot status.</p>
+                </div>
+
+                <label for="history-filter">
+                    Filter:
+                    <select id="history-filter">
+                        <option value="ALL">All Events</option>
+                        <option value="ENTRY">Vehicle Entries</option>
+                        <option value="EXIT">Vehicle Exits</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="history-table-wrapper">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Parking Slot</th>
+                            <th>Event</th>
+                            <th>Current Status</th>
+                            <th>Date &amp; Time</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="history-table-body">
+                        <tr>
+                            <td colspan="5">Loading parking history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="hint" id="history-message">
+                Loading parking records...
+            </p>
+        </section>
+
+        <section class="parking-layout">
+            <div class="section-heading">
+                <h2>Current Slot Availability</h2>
+                <span id="slot-summary">Loading...</span>
+            </div>
+
+            <div id="history-slots" class="parking-grid"></div>
+        </section>
+    </main>
+
+    <footer>
+        Smart Parking System | Staff Management Portal
+    </footer>
+</body>
+</html>
